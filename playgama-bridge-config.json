@@ -1,0 +1,22 @@
+{
+  "sendAnalyticsEvents": false,
+  "advertisement": {
+    "minimumDelayBetweenInterstitial": 120,
+    "interstitial": {
+      "disable": false,
+      "preloadOnStart": false,
+      "placementFallback": "default"
+    },
+    "rewarded": {
+      "preloadOnStart": false,
+      "placementFallback": "default"
+    },
+    "useBuiltInErrorPopup": false
+  },
+  "platforms": {
+    "mock": {
+      "sendAnalyticsEvents": false,
+      "loadingScreenType": "none"
+    }
+  }
+}

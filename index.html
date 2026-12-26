@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'sha256-LESy4aJzrelczivS3B3o4NX8BrpoQ/5/5LKMbrNtC18='; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>RIFT DRAFT: Tactical Arena</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b14'/%3E%3Cpolygon points='32,8 54,20 54,44 32,56 10,44 10,20' fill='none' stroke='%2322d3ee' stroke-width='4'/%3E%3Cpolygon points='32,18 44,32 32,46 20,32' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <script src="./playgama-bridge.js"></script>
+</head>
+<body>
+  <div class="app-root" id="app-root">
+    <canvas id="game-canvas" aria-label="RIFT DRAFT: Tactical Arena"></canvas>
+
+    <!-- BROADCAST ESPORTS TOP HUD -->
+    <header class="hud-top" id="hud-top" hidden>
+      <div class="hud-cluster hud-left">
+        <div class="hud-pill pill-wave">
+          <span class="pill-lbl" id="lbl-wave">WAVE</span>
+          <strong class="pill-val" id="hud-wave">1/5</strong>
+        </div>
+        <div class="hud-pill pill-time" id="pill-time">
+          <strong class="pill-val" id="hud-time">90s</strong>
+        </div>
+        <div class="vitals-box">
+          <div class="vital-track">
+            <div class="vital-fill fill-hp" id="bar-hp"></div>
+          </div>
+          <div class="vital-track vital-shield">
+            <div class="vital-fill fill-shield" id="bar-shield"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-cluster hud-center">
+        <div class="score-banner">
+          <strong class="score-val" id="hud-score">0</strong>
+          <span class="combo-badge" id="hud-combo">x1.0</span>
+        </div>
+        <div class="boss-wrap" id="boss-wrap" hidden>
+          <span class="boss-lbl" id="boss-name">IRON ARBITRATOR</span>
+          <div class="boss-track">
+            <div class="boss-fill" id="boss-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-cluster hud-right">
+        <div class="telemetry-chip">
+          <span id="hud-apm">0</span>
+          <span class="sep">/</span>
+          <span id="hud-acc">100%</span>
+          <span class="sep">/</span>
+          <span class="win-pill" id="hud-winprob">52%</span>
+          <span class="grade-pill" id="hud-grade">C</span>
+        </div>
+        <span class="seed-badge" id="hud-seed" hidden></span>
+        <button type="button" class="icon-btn" id="btn-hud-analytics" aria-label="Tactical Telemetry"></button>
+        <button type="button" class="icon-btn" id="btn-hud-mute" aria-label="Mute Audio"></button>
+        <button type="button" class="icon-btn" id="btn-hud-pause" aria-label="Pause"></button>
+      </div>
+    </header>
+
+    <!-- NON-BLOCKING LIVE TACTICAL TELEMETRY DRAWER -->
+    <aside class="telemetry-drawer" id="telemetry-drawer" hidden>
+      <div class="td-head">
+        <div class="td-title-wrap">
+          <span id="ico-td-chart"></span>
+          <strong class="td-title" id="lbl-td-title">TACTICAL TELEMETRY</strong>
+        </div>
+        <span class="td-win-badge" id="td-win-badge">WIN 52%</span>
+      </div>
+      <div class="td-section">
+        <span class="td-sec-lbl" id="lbl-td-curve">WIN PROBABILITY CURVE</span>
+        <div class="td-chart-box" id="td-win-chart"></div>
+      </div>
+      <div class="td-section">
+        <span class="td-sec-lbl" id="lbl-td-matrix">COUNTER MATRIX</span>
+        <div class="td-matrix" id="td-counter-matrix"></div>
+      </div>
+      <div class="td-section">
+        <span class="td-sec-lbl" id="lbl-td-syn">ACTIVE SYNERGIES</span>
+        <div class="td-synergies" id="td-synergies"></div>
+      </div>
+    </aside>
+
+    <!-- NON-BLOCKING BOSS ALERT -->
+    <div class="alert-banner" id="alert-banner" hidden>
+      <span id="ico-alert"></span>
+      <span id="lbl-alert">BOSS DETECTED</span>
+    </div>
+
+    <!-- BOTTOM ACTION BAR (DESKTOP TELEMETRY + MOBILE CONTROLS) -->
+    <footer class="hud-bottom" id="hud-bottom" hidden>
+      <div class="touch-pad" id="touch-pad" aria-label="Move Joystick">
+        <div class="touch-knob" id="touch-knob"></div>
+      </div>
+
+      <div class="ability-bar">
+        <button type="button" class="chip-btn" id="btn-auto">
+          <span id="lbl-auto">AUTO ON</span>
+        </button>
+        <button type="button" class="ab-btn ab-dash" id="btn-dash">
+          <span class="ab-key">SPACE</span>
+          <strong id="lbl-dash">DASH</strong>
+          <div class="ab-bar"><div class="ab-fill fill-dash" id="bar-dash"></div></div>
+        </button>
+        <button type="button" class="ab-btn ab-ult" id="btn-ult">
+          <span class="ab-key">E / RMB</span>
+          <strong id="lbl-ult">ULT</strong>
+          <div class="ab-bar"><div class="ab-fill fill-ult" id="bar-ult"></div></div>
+        </button>
+      </div>
+    </footer>
+
+    <!-- TITLE SCREEN -->
+    <section class="overlay menu-overlay" id="menu-screen">
+      <div class="menu-topbar">
+        <button type="button" class="chip-btn" id="btn-lang">
+          <span id="ico-lang"></span>
+          <span id="lbl-lang">EN</span>
+        </button>
+        <div class="topbar-right">
+          <div class="credit-chip">
+            <span id="ico-menu-credits"></span>
+            <strong id="menu-credits">0</strong>
+          </div>
+          <button type="button" class="icon-btn" id="btn-menu-mute" aria-label="Mute Audio"></button>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <div class="brand-row">
+          <span class="brand-icon" id="ico-brand"></span>
+          <div>
+            <h1 class="brand-title">RIFT DRAFT</h1>
+            <p class="brand-sub" id="lbl-subtitle">TACTICAL ARENA</p>
+          </div>
+        </div>
+
+        <p class="section-label" id="lbl-pick-champ">SELECT UNIT</p>
+        <div class="champ-grid" id="champ-grid"></div>
+
+        <div class="mode-row">
+          <button type="button" class="mode-btn active" id="btn-mode-std">ARENA</button>
+          <button type="button" class="mode-btn" id="btn-mode-daily">
+            <span id="ico-daily"></span>
+            <span id="lbl-mode-daily">DAILY SEED</span>
+          </button>
+        </div>
+
+        <button type="button" class="primary-cta" id="btn-play">
+          <span id="ico-play"></span>
+          <span id="lbl-play">PLAY</span>
+        </button>
+
+        <div class="secondary-row">
+          <button type="button" class="secondary-btn" id="btn-open-meta">
+            <span id="ico-meta"></span>
+            <span id="lbl-open-meta">META TECH</span>
+          </button>
+          <div class="best-chip">
+            <span id="lbl-best">BEST</span>
+            <strong id="menu-best">0</strong>
+            <span class="grade-pill" id="menu-grade">C</span>
+          </div>
+        </div>
+
+        <p class="control-hint" id="lbl-hint"></p>
+      </div>
+    </section>
+
+    <!-- TACTICAL DRAFT MODAL -->
+    <section class="overlay modal-overlay" id="draft-screen" hidden>
+      <div class="modal-card wide-card">
+        <div class="modal-head">
+          <div>
+            <h2 class="modal-title" id="lbl-draft-title">TACTICAL DRAFT</h2>
+            <p class="modal-sub" id="lbl-draft-sub">Pick 1 module to power up your unit</p>
+          </div>
+          <button type="button" class="secondary-btn compact-btn" id="btn-reroll">
+            <span id="ico-reroll"></span>
+            <span id="lbl-reroll">REROLL</span>
+          </button>
+        </div>
+        <div class="threat-strip" id="draft-threat-strip">
+          <span class="threat-strip-lbl" id="lbl-draft-threats">NEXT WAVE THREATS</span>
+          <div class="threat-chips" id="draft-threat-chips"></div>
+        </div>
+        <div class="draft-grid" id="draft-grid"></div>
+      </div>
+    </section>
+
+    <!-- META TECH UPGRADES -->
+    <section class="overlay modal-overlay" id="meta-screen" hidden>
+      <div class="modal-card wide-card">
+        <div class="modal-head">
+          <h2 class="modal-title" id="lbl-meta-title">META TECH</h2>
+          <div class="head-right">
+            <div class="credit-chip">
+              <span id="ico-meta-credits"></span>
+              <strong id="meta-credits">0</strong>
+            </div>
+            <button type="button" class="icon-btn" id="btn-close-meta" aria-label="Close"></button>
+          </div>
+        </div>
+        <div class="meta-grid" id="meta-grid"></div>
+      </div>
+    </section>
+
+    <!-- PAUSE MODAL -->
+    <section class="overlay modal-overlay" id="pause-screen" hidden>
+      <div class="modal-card compact-card">
+        <h2 class="modal-title" id="lbl-pause">PAUSED</h2>
+        <div class="stack-actions">
+          <button type="button" class="primary-cta" id="btn-resume">
+            <span id="ico-resume"></span>
+            <span id="lbl-resume">RESUME</span>
+          </button>
+          <button type="button" class="secondary-btn full-btn" id="btn-pause-restart">RESTART</button>
+          <button type="button" class="ghost-btn" id="btn-pause-menu">MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- END SCREEN -->
+    <section class="overlay modal-overlay" id="end-screen" hidden>
+      <div class="modal-card end-card">
+        <div class="end-grade-badge" id="end-grade">A</div>
+        <h2 class="modal-title" id="lbl-end-title">ARENA CLEARED</h2>
+
+        <div class="end-stats">
+          <div class="stat-box">
+            <span class="stat-lbl" id="lbl-end-score">SCORE</span>
+            <strong class="stat-val accent-cyan" id="end-score">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-lbl" id="lbl-end-wave">WAVE</span>
+            <strong class="stat-val accent-amber" id="end-wave">1</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-lbl" id="lbl-end-kills">ELIMS</span>
+            <strong class="stat-val" id="end-kills">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-lbl" id="lbl-end-credits">CREDITS</span>
+            <strong class="stat-val accent-green" id="end-credits">+0</strong>
+          </div>
+        </div>
+
+        <div class="coach-panel" id="coach-panel">
+          <div class="coach-head">
+            <span class="coach-title" id="lbl-coach-title">COACHING BREAKDOWN</span>
+            <div class="coach-export-row">
+              <button type="button" class="secondary-btn compact-btn" id="btn-export-json">
+                <span id="ico-exp-json"></span>
+                <span id="lbl-exp-json">EXPORT JSON</span>
+              </button>
+              <button type="button" class="secondary-btn compact-btn" id="btn-export-md">
+                <span id="ico-exp-md"></span>
+                <span id="lbl-exp-md">EXPORT MD</span>
+              </button>
+            </div>
+          </div>
+          <div class="coach-grid">
+            <div class="coach-box">
+              <span class="td-sec-lbl" id="lbl-coach-curve">WIN PROBABILITY CURVE</span>
+              <div class="coach-chart-box" id="coach-win-chart"></div>
+            </div>
+            <div class="coach-box">
+              <span class="td-sec-lbl" id="lbl-coach-matrix">COUNTER MATRIX</span>
+              <div class="td-matrix" id="coach-counter-matrix"></div>
+            </div>
+          </div>
+          <div class="coach-recs-wrap">
+            <span class="td-sec-lbl" id="lbl-coach-takes">KEY TAKEAWAYS</span>
+            <div class="coach-recs" id="coach-recs"></div>
+          </div>
+        </div>
+
+        <button type="button" class="bonus-btn full-btn" id="btn-double-credits" hidden>
+          <span id="ico-double"></span>
+          <span id="lbl-double">2X CREDITS</span>
+        </button>
+
+        <div class="stack-actions">
+          <button type="button" class="primary-cta" id="btn-overtime" hidden>ENDLESS RUN</button>
+          <button type="button" class="primary-cta" id="btn-retry">PLAY AGAIN</button>
+          <div class="secondary-row">
+            <button type="button" class="secondary-btn" id="btn-end-meta">META TECH</button>
+            <button type="button" class="ghost-btn" id="btn-end-menu">MENU</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STANDALONE REWARD PREVIEW -->
+    <section class="overlay modal-overlay" id="ad-preview-overlay" hidden>
+      <div class="modal-card compact-card">
+        <div class="ad-ico" id="ad-preview-icon"></div>
+        <h3 class="modal-title" id="ad-preview-title">Bonus Supply</h3>
+        <p class="modal-sub" id="ad-preview-desc">Preparing reward...</p>
+        <div class="vital-track"><div class="vital-fill fill-ult" id="ad-preview-fill"></div></div>
+      </div>
+    </section>
+  </div>
+  <link rel="stylesheet" href="./assets/app.css" />
+  <script type="module" src="./assets/app.js"></script>
+</body>
+</html>
